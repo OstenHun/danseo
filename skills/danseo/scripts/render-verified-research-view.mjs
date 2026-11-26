@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import venueRules from '../assets/venue-ranks.cjs';
 import { validateCandidate, renderCandidate } from './render-research-view.mjs';
 import { overviewFor, verifyEvidence, verifyCompletion } from './research-evidence.mjs';
 import { cliEntry, hash, fail } from './view-core.mjs';
@@ -35,7 +36,22 @@ function writeView(candidate, complete, evidence, output, receipt) {
   receipt.output_sha256 = hash(html);
 }
 
+function requireVenueLookups(candidate) {
+  const sources = new Map(candidate.sources.map((source) => [source.id, source]));
+  for (const paper of candidate.papers) {
+    if (paper.venue_rank_lookup) continue;
+    const rank = venueRules.linkedVenueRank(paper.venue_rank, sources);
+    if (rank && rank.source_id !== rank.venue_source_id) continue;
+    fail(
+      `paper.${paper.id}: supply a linked venue_rank or a venue_rank_lookup with checked and reason`,
+    );
+  }
+}
+
 export function run(args) {
+  // Only use this option when reproducing a previously delivered map from its saved inputs.
+  const legacy = args[0] === '--legacy-input';
+  if (legacy) args = args.slice(1);
   const complete = args.at(-1) === '--complete';
   if (complete) args = args.slice(0, -1);
   const [input, option, evidenceFile, action, output] = args;
@@ -46,6 +62,7 @@ export function run(args) {
   if (args.length === 2 && option === '--performance-plan') return performancePlan(candidate);
   if (args.length === 2 && option === '--overview') return overview(candidate);
   checkEvidenceArguments(args, option, action, output);
+  if (!legacy) requireVenueLookups(candidate);
   const evidenceBytes = readFileSync(evidenceFile);
   const evidence = readJson(evidenceBytes);
   const checks = verifyEvidence(candidate, evidence, path.dirname(path.resolve(evidenceFile)));
@@ -58,6 +75,7 @@ export function run(args) {
     evidence_sha256: hash(evidenceBytes),
     ...checks,
   };
+  receipt.venue_lookup_policy = legacy ? 'legacy-input' : 'required';
   receipt.delivery = complete ? 'source-complete' : 'exploration';
   if (output) writeView(candidate, complete, evidence, output, receipt);
   return receipt;

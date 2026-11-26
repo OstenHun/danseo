@@ -252,6 +252,7 @@ function checkReadingShape(reading) {
     reading.paper,
     [
       ...PAPER_FIELDS,
+      ...optionalFields(reading.paper, ['venue_rank_lookup']),
       ...optionalFields(reading.paper, OPTIONAL_SCREENED_PAPER_FIELDS),
       ...optionalFields(reading.paper, OPTIONAL_PLAIN_PAPER_FIELDS),
     ],
@@ -367,6 +368,20 @@ function unquotedSourceReferences(paper) {
   return sourceIds.filter((sourceId) => typeof sourceId === 'string');
 }
 
+function assembleRankLookup(assembly, paperPath, lookup) {
+  const at = 'paper.venue_rank_lookup';
+  object(lookup, ['checked', 'reason'], at);
+  const result = {};
+  for (const key of ['checked', 'reason'])
+    result[key] = screenedText(
+      assembly,
+      `${paperPath}/venue_rank_lookup/${key}`,
+      lookup[key],
+      `${at}.${key}`,
+    );
+  return result;
+}
+
 function assemblePaper(assembly, reading, paperIndex, fileName) {
   const input = reading.paper;
   const owner = { id: input.id, file: fileName };
@@ -395,6 +410,8 @@ function assemblePaper(assembly, reading, paperIndex, fileName) {
     paper[field] = screenedText(assembly, `${paperPath}/${field}`, input[field], `paper.${field}`);
   for (const field of optionalFields(input, OPTIONAL_PLAIN_PAPER_FIELDS))
     paper[field] = input[field];
+  if (Object.hasOwn(input, 'venue_rank_lookup'))
+    paper.venue_rank_lookup = assembleRankLookup(assembly, paperPath, input.venue_rank_lookup);
   if (reading.publication !== null)
     paper.publication = assemblePublication(assembly, owner, reading.publication);
   return paper;

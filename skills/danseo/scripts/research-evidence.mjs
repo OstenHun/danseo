@@ -156,7 +156,8 @@ function visibleCountFields(candidate) {
   });
   const performanceByPath = performanceFields(candidate);
   for (const [pointer, field] of performanceByPath) {
-    if (/^\/(?:concepts|backgrounds)\//.test(pointer)) fields.set(pointer, field.value);
+    if (/^\/(?:concepts|backgrounds)\/|^\/papers\/\d+\/venue_rank_lookup\//.test(pointer))
+      fields.set(pointer, field.value);
   }
   return { fields, performanceByPath };
 }

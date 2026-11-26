@@ -20,6 +20,8 @@ Keep `verification.md` beside the output. Record the request, starting papers an
 
 ## Compose the first map
 
+For each included paper, [check the publication venue and its rank](research-view.md#reading-reasons-and-venue-ranks) and record the grade or the specific reason the lookup remains unresolved.
+
 Use `danseo`'s existing `paper-relations` generator and complete v2 shape. For a named-paper map, set `focal_paper_id` and `start` to the named Paper. For a topic map, omit `focal_paper_id`, use a representative Paper as `start`, and explain that navigation choice in its `reading_reason` or `notes`. Preserve the topic as the map title or question. Set `language` to the request language and preserve full original titles and quotations. Choose question-relevant `topic` groups as editorial suggestions. Keep the default selection and filters so readers can explore one paper or see all registered paper relations.
 
 Register the researched `concepts` and `backgrounds` following [the background contract](research-view.md#optional-concept-backgrounds). The opening map shows Paper → Concept → representative Papers alongside paper relations, using the same Paper records throughout. Check that the concept detail and representative reading reach the recorded location. The focused background view remains available with the comparison question and a return link. Keep source relations, suggested backgrounds and reading order distinct. Use the companion `danseo-reading` for requested concept guidance or dialogue.

@@ -119,6 +119,7 @@ console.log(
 );
 for (const file of [
   'SKILL.md',
+  'assets/venue-ranks.cjs',
   'assets/graph-presentation.js',
   'assets/graph-presentation.css',
   'assets/research-map.js',

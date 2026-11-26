@@ -44,7 +44,7 @@ type PlanInput = {
 const asset = (name: string) =>
   readFileSync(new URL('../skills/danseo/assets/' + name, import.meta.url), 'utf8');
 const scope = { window: {} as { DanseoGraph: Presentation } };
-runInNewContext(asset('graph-presentation.js'), scope);
+runInNewContext(asset('venue-ranks.cjs') + asset('graph-presentation.js'), scope);
 const view = scope.window.DanseoGraph;
 
 test('explorer preserves filter controls and counts without rebuilding hidden selection lists', () => {
@@ -85,7 +85,7 @@ test('explorer preserves filter controls and counts without rebuilding hidden se
     window: {} as { DanseoGraph: { explorer(host: Element, onChange: () => void): Explorer } },
     document: { createElement: () => new Element() },
   };
-  runInNewContext(asset('graph-presentation.js'), context);
+  runInNewContext(asset('venue-ranks.cjs') + asset('graph-presentation.js'), context);
   const host = new Element(),
     explorer = context.window.DanseoGraph.explorer(host, () => {
       changes++;
@@ -320,7 +320,7 @@ test('a map whose only concepts are recipe-tier keeps every paper as both a card
         styleEnabled: true,
       })),
   };
-  runInNewContext(asset('graph-presentation.js'), context);
+  runInNewContext(asset('venue-ranks.cjs') + asset('graph-presentation.js'), context);
   context.window.DanseoGraph = Object.assign({}, context.window.DanseoGraph, {
     drawTopics() {},
     paperCard: (paper: { id: string }) => {
@@ -416,7 +416,7 @@ test('selecting the focal paper folds its outgoing citations but keeps follow-up
         styleEnabled: true,
       })),
   };
-  runInNewContext(asset('graph-presentation.js'), context);
+  runInNewContext(asset('venue-ranks.cjs') + asset('graph-presentation.js'), context);
   context.window.DanseoGraph = Object.assign({}, context.window.DanseoGraph, {
     paperCard: element,
     drawTopics() {},
@@ -558,7 +558,7 @@ test('real Cytoscape selection updates neighbors after source and AI filtering',
         styleEnabled: true,
       })),
   };
-  runInNewContext(asset('graph-presentation.js'), context);
+  runInNewContext(asset('venue-ranks.cjs') + asset('graph-presentation.js'), context);
   context.window.DanseoGraph = Object.assign({}, context.window.DanseoGraph, {
     paperCard: element,
     drawTopics() {},

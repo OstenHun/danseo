@@ -9,6 +9,7 @@
     {
       "id": "P.Score-1",
       "title": "Predictions through changing scores",
+      "venue_rank_lookup": { "checked": "Supplied synthetic record", "reason": "This fixture has no publication venue." },
       "edition": "Synthetic edition v1",
       "review_status": "draft",
       "claims": [
@@ -33,6 +34,7 @@
     {
       "id": "P.Boundary-2",
       "title": "Inputs near a decision boundary",
+      "venue_rank_lookup": { "checked": "Supplied synthetic record", "reason": "This fixture has no publication venue." },
       "edition": "Synthetic edition v2",
       "review_status": "needs-recheck",
       "claims": [
@@ -57,6 +59,7 @@
     {
       "id": "P.Isolated",
       "title": "An observation with no connections yet",
+      "venue_rank_lookup": { "checked": "Supplied synthetic record", "reason": "This fixture has no publication venue." },
       "edition": null,
       "review_status": "draft",
       "claims": [],
