@@ -153,22 +153,20 @@ function appendContinuation(fields: Fields, tag: string, line: string, index: nu
 // TY starts a new record even when the preceding record lost its ER terminator.
 function* recordRanges(lines: string[]) {
   let start: number | undefined;
-  let hasType = false;
   for (const [index, line] of lines.entries()) {
-    if (!line.trim()) continue;
-    if (/^TY\s{2}-/.test(line)) {
-      if (hasType && start !== undefined) yield { start, end: index - 1 };
-      start = index;
-      hasType = true;
+    const tag = /^([A-Z0-9]{2})\s{2}-/.exec(line)?.[1];
+    if (!tag) continue;
+    if (tag === 'TY' && start !== undefined) {
+      yield { start, end: index - 1 };
+      start = undefined;
     }
     start ??= index;
-    if (/^ER\s{2}-/.test(line)) {
+    if (tag === 'ER') {
       yield { start, end: index };
       start = undefined;
-      hasType = false;
     }
   }
-  if (hasType && start !== undefined) yield { start, end: lines.length - 1 };
+  if (start !== undefined) yield { start, end: lines.length - 1 };
 }
 
 function parseRecord(lines: string[], start: number, end: number, record: number) {

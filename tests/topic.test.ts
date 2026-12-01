@@ -331,6 +331,11 @@ test('RIS numbers exclude export headers and exact identity uses the supplied UR
     assert.deepEqual(report.combined, []);
     assert.equal(report.skipped[0]?.record, 2);
   }
+  write('Provider: Synthetic', 'TI  - Orphaned entry', 'AU  - Author', ris());
+  const orphan = ok('import', '--input', input).importReport;
+  assert.deepEqual(orphan.accepted, [2]);
+  assert.equal(orphan.skipped[0]?.record, 1);
+  assert.match(required(orphan.skipped[0]).reason, /structure at line 2/);
   const landing = 'https://example.org/published';
   const v1 = 'https://arxiv.org/abs/9999.11111v1';
   const v2 = 'https://arxiv.org/pdf/9999.11111v2';
