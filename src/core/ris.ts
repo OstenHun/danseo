@@ -91,6 +91,7 @@ function sourceMetadata(fields: Fields, record: number) {
   if (!source) return undefined;
   const sourceArxiv = firstUrl && arxivIdentifier(firstUrl);
   return {
+    urls: [...new Set(urls.map((url) => url.href))].sort(),
     key: doi ?? arxiv?.replace(/v\d+$/, '') ?? source,
     source,
     ...(doi ? { doi } : {}),
@@ -103,7 +104,7 @@ function tagValues(fields: Fields, ...tags: string[]) {
   return tags.flatMap((tag) => fields.get(tag) ?? []).filter(Boolean);
 }
 
-function candidate(fields: Fields, record: number): Candidate {
+function candidate(fields: Fields, record: number) {
   const first = (...tags: string[]) => tagValues(fields, ...tags)[0];
   const title = first('T1', 'TI', 'TT');
   const primaryAuthors = tagValues(fields, 'A1');
@@ -113,19 +114,24 @@ function candidate(fields: Fields, record: number): Candidate {
   const year = Number(first('PY', 'Y1')?.match(/^\d{4}(?=$|[/ -])/)?.[0]);
   const metadata = sourceMetadata(fields, record);
   if (!title || !authors || !year || !metadata) {
-    throw new DanseoError(
-      'TOPIC',
-      `RIS record ${record} needs a title, authors, year and a valid source URL or DOI.`,
-    );
+    const missing = [
+      !title && 'title',
+      !authors && 'authors',
+      !year && 'year',
+      !metadata && 'source URL or DOI',
+    ].filter(Boolean);
+    throw new DanseoError('TOPIC', `RIS record ${record} needs a valid ${missing.join(', ')}.`);
   }
-  return {
-    ...metadata,
+  const { urls, ...identifiers } = metadata;
+  const paper: Candidate = {
+    ...identifiers,
     title,
     authors,
     year,
     reason: 'Imported bibliography',
     scope: 'bibliography',
   };
+  return { paper, urls };
 }
 
 function invalidStructure(line: number): never {
@@ -144,38 +150,62 @@ function appendContinuation(fields: Fields, tag: string, line: string, index: nu
   values[values.length - 1] = [values.at(-1), line.trim()].filter(Boolean).join(' ');
 }
 
-function closeRecord(fields: Fields | undefined, value: string, line: number, record: number) {
-  if (!fields || value) invalidStructure(line);
-  return candidate(fields, record);
+// TY starts a new record even when the preceding record lost its ER terminator.
+function* recordRanges(lines: string[]) {
+  let start: number | undefined;
+  let hasType = false;
+  for (const [index, line] of lines.entries()) {
+    if (!line.trim()) continue;
+    if (/^TY\s{2}-/.test(line)) {
+      if (hasType && start !== undefined) yield { start, end: index - 1 };
+      start = index;
+      hasType = true;
+    }
+    start ??= index;
+    if (/^ER\s{2}-/.test(line)) {
+      yield { start, end: index };
+      start = undefined;
+      hasType = false;
+    }
+  }
+  if (hasType && start !== undefined) yield { start, end: lines.length - 1 };
 }
 
-export function parseRis(text: string): Candidate[] {
-  const papers: Candidate[] = [];
-  let fields: Fields | undefined;
+function parseRecord(lines: string[], start: number, end: number, record: number) {
+  if (!/^TY\s{2}-/.test(lines[start]!)) invalidStructure(start + 1);
+  const fields: Fields = new Map();
   let previousTag = '';
-  const lines = text.split(/\r\n|\n|\r/);
-  for (const [index, line] of lines.entries()) {
+  for (let index = start; index <= end; index++) {
+    const line = lines[index]!;
     if (!line.trim()) continue;
     const field = /^([A-Z0-9]{2})\s{2}-\s*(.*)$/.exec(line);
     if (!field) {
-      if (!fields) invalidStructure(index + 1);
       appendContinuation(fields, previousTag, line, index);
       continue;
     }
     const [, tag = '', raw = ''] = field;
     const value = clean(raw);
+    if (tag === 'ER') {
+      if (value) invalidStructure(index + 1);
+      return candidate(fields, record);
+    }
+    if (tag === 'TY' && !value) invalidStructure(index + 1);
+    appendField(fields, tag, value);
     previousTag = tag;
-    if (tag === 'TY') {
-      if (fields || !value) invalidStructure(index + 1);
-      fields = new Map();
-    } else if (tag === 'ER') {
-      papers.push(closeRecord(fields, value, index + 1, papers.length + 1));
-      fields = undefined;
-    } else {
-      if (!fields) invalidStructure(index + 1);
-      appendField(fields, tag, value);
+  }
+  invalidStructure(end + 1);
+}
+
+export function* parseRis(text: string) {
+  const lines = text.split(/\r\n|\n|\r/);
+  let record = 0;
+  for (const { start, end } of recordRanges(lines)) {
+    record++;
+    try {
+      yield { record, ...parseRecord(lines, start, end, record) };
+    } catch (error) {
+      if (!(error instanceof DanseoError)) throw error;
+      yield { record, reason: error.message };
     }
   }
-  if (fields || !papers.length) invalidStructure(lines.length);
-  return papers;
 }

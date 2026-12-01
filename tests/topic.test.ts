@@ -143,7 +143,7 @@ test('RIS import adds bibliography to the topic and keeps expected editions with
 
 test('one RIS collection keeps all candidates and restores a manual shortlist by number', (t) => {
   const question = 'Which synthetic studies measure retrieval latency?';
-  const { dir, input, ok, run } = topicFixture(t, question);
+  const { dir, input, ok } = topicFixture(t, question);
   const shortlist = [4, 17, 29];
   const records = Array.from({ length: 30 }, (_, index) => {
     const number = index + 1;
@@ -175,22 +175,17 @@ test('one RIS collection keeps all candidates and restores a manual shortlist by
   const topicFile = join(dir, 'topic.json');
   const saved = readFileSync(topicFile);
   writeFileSync(input, [...records, records[3]].join('\n'));
-  assert.match(
-    run('import', '--input', input).stderr,
-    /RIS records 4 and 31 describe the same paper/,
-  );
+  assert.deepEqual(ok('import', '--input', input).importReport.combined, [{ record: 31, into: 4 }]);
   assert.deepEqual(readFileSync(topicFile), saved);
 });
 
 test('an imported alias shared by distinct search keys reports the conflicting record', (t) => {
-  const { dir, input, ok, run, saveBatch } = topicFixture(t);
+  const { input, ok, saveBatch } = topicFixture(t);
   saveBatch([
     { ...paper('preprint'), source: 'https://arxiv.org/abs/9999.12345v1' },
     { ...paper('revision'), source: 'https://arxiv.org/pdf/9999.12345v2' },
   ]);
   ok('search', '--input', input);
-  const path = join(dir, 'topic.json');
-  const saved = readFileSync(path);
   const record = ['TY  - JOUR', 'TI  - Example', 'AU  - Reader', 'PY  - 2025'];
   writeFileSync(
     input,
@@ -203,8 +198,13 @@ test('an imported alias shared by distinct search keys reports the conflicting r
       'ER  -',
     ].join('\n'),
   );
-  assert.match(run('import', '--input', input).stderr, /RIS record 2: identifiers conflict/);
-  assert.deepEqual(readFileSync(path), saved);
+  const result = ok('import', '--input', input);
+  assert.deepEqual(result.importReport.accepted, [1]);
+  assert.match(
+    required(result.importReport.skipped[0]).reason,
+    /RIS record 2: identifiers conflict/,
+  );
+  assert.equal(ok('show').searches[1]?.papers.length, 1);
 });
 
 test('search rounds still allow five candidates and reject six on input and reopen', (t) => {
@@ -229,22 +229,122 @@ test('search rounds still allow five candidates and reject six on input and reop
   assert.equal(run('show').status, 2);
 });
 
-test('an incomplete RIS does not save any of its candidates', (t) => {
-  const { dir, input, run } = topicFixture(t);
-  const before = readFileSync(join(dir, 'topic.json'));
-  const record = [
-    'TY  - JOUR',
-    'TT  - Synthetic record',
-    'A1  - Reader, Alice',
-    'PY  - 2025',
-    'DO  - 10.99999/fixture',
-    'ER  -',
-  ];
-  writeFileSync(input, [...record, '', ...record.slice(0, -1)].join('\n'));
-  const result = run('import', '--input', input);
-  assert.equal(result.status, 2);
-  assert.match(result.stderr, /Invalid RIS record structure/);
-  assert.deepEqual(readFileSync(join(dir, 'topic.json')), before);
+test('mixed RIS input reports original positions, saves once and preserves an all-invalid retry', (t) => {
+  const { dir, input, ok, run } = topicFixture(t);
+  const ris = (id: string, doi: string) =>
+    [
+      'TY  - JOUR',
+      'TI  - Paper ' + id,
+      'AU  - A. Author',
+      'PY  - 2025',
+      'UR  - https://example.org/' + id,
+      'DO  - 10.99999/' + doi,
+      'ER  -',
+    ].join('\n');
+  const first = ris('one', 'first');
+  const third = ris('three', 'third');
+  const noYear = first.replace('PY  - 2025', '');
+  const write = (...records: string[]) => writeFileSync(input, records.join('\n'));
+  write(first, noYear, third, first, ris('three', 'other'));
+  const result = ok('import', '--input', input);
+  assert.deepEqual(result.importReport.accepted, [1, 3]);
+  assert.deepEqual(result.importReport.combined, [{ record: 4, into: 1 }]);
+  assert.deepEqual(
+    result.importReport.skipped.map((row) => row.record),
+    [2, 5],
+  );
+  assert.match(required(result.importReport.skipped[0]).reason, /year/);
+  assert.match(required(result.importReport.skipped[1]).reason, /DOI.*record 3/);
+  assert.deepEqual(
+    ok('show').searches[0]?.papers.map((row) => row.title),
+    ['Paper one', 'Paper three'],
+  );
+  assert.equal(ok('import', '--input', input).searches.length, 1);
+
+  const path = join(dir, 'topic.json');
+  const before = readFileSync(path);
+  write(noYear, first.replace('ER  -', ''));
+  const failed = run('import', '--input', input);
+  assert.equal(failed.status, 2);
+  const report = parseJson<TopicOutputs['import']>(failed.stdout).importReport;
+  assert.deepEqual(
+    report.skipped.map((row) => row.record),
+    [1, 2],
+  );
+  assert.match(required(report.skipped[1]).reason, /structure/);
+  assert.deepEqual(readFileSync(path), before);
+
+  write(first.replace('ER  -', ''), third, third.replace('DO  - 10.99999/third', ''));
+  const recovered = ok('import', '--input', input).importReport;
+  assert.deepEqual(recovered.accepted, [2]);
+  assert.deepEqual(recovered.combined, []);
+  assert.deepEqual(
+    recovered.skipped.map((row) => row.record),
+    [1, 3],
+  );
+});
+
+test('RIS conflicts cannot claim a second saved paper through a secondary URL', (t) => {
+  const { input, ok, saveBatch } = topicFixture(t);
+  saveBatch([paper('A'), paper('B')]);
+  ok('search', '--input', input);
+  const entry = (title: string, ...urls: string[]) =>
+    [
+      'TY  - JOUR',
+      'TI  - ' + title,
+      'AU  - Author',
+      'PY  - 2025',
+      ...urls.map((url) => 'UR  - ' + url),
+      'ER  -',
+    ].join('\n');
+  writeFileSync(
+    input,
+    [entry('A', paper('A').source, paper('B').source), entry('B', paper('B').source)].join('\n'),
+  );
+  const result = ok('import', '--input', input);
+  assert.deepEqual(result.importReport.accepted, [2]);
+  assert.match(required(result.importReport.skipped[0]).reason, /identifiers conflict/);
+  assert.equal(result.searches[1]?.papers[0]?.number, 2);
+});
+
+test('RIS numbers exclude export headers and exact identity uses the supplied URL set', (t) => {
+  const { dir, input, ok, run } = topicFixture(t);
+  const doi = '10.99999/fixture';
+  const ris = (...urls: string[]) =>
+    [
+      'TY  - JOUR',
+      'TI  - Paper',
+      'AU  - Author',
+      'PY  - 2025',
+      'DO  - ' + doi,
+      ...urls.map((url) => 'UR  - ' + url),
+      'ER  -',
+    ].join('\n');
+  const write = (...rows: string[]) => writeFileSync(input, rows.join('\r\n'));
+  for (const rows of [
+    [ris(), ris('https://doi.org/' + doi)],
+    [ris('https://doi.org/' + doi), ris()],
+  ]) {
+    write('Provider: Synthetic', rows[0]!, 'Export note', rows[1]!);
+    const report = ok('import', '--input', input).importReport;
+    assert.deepEqual(report.accepted, [1]);
+    assert.deepEqual(report.combined, []);
+    assert.equal(report.skipped[0]?.record, 2);
+  }
+  const landing = 'https://example.org/published';
+  const v1 = 'https://arxiv.org/abs/9999.11111v1';
+  const v2 = 'https://arxiv.org/pdf/9999.11111v2';
+  write(ris(landing, v1, v2), ris(landing, v2, v1));
+  assert.deepEqual(ok('import', '--input', input).importReport.combined, [{ record: 2, into: 1 }]);
+  const saved = readFileSync(join(dir, 'topic.json'));
+  write('   ');
+  const failed = run('import', '--input', input);
+  assert.equal(failed.status, 2);
+  assert.match(
+    parseJson<TopicOutputs['import']>(failed.stdout).importReport.message ?? '',
+    /no RIS records/i,
+  );
+  assert.deepEqual(readFileSync(join(dir, 'topic.json')), saved);
 });
 
 test('RIS identifiers keep an existing number across source changes and reject conflicting records', (t) => {
@@ -278,14 +378,14 @@ test('RIS identifiers keep an existing number across source changes and reject c
 
   const saved = readFileSync(join(dir, 'topic.json'));
   ris('10.99999/different', existing.source);
-  assert.match(run('import', '--input', input).stderr, /identifiers conflict/);
+  assert.match(run('import', '--input', input).stdout, /conflicting DOI/i);
   ris('', 'https://arxiv.org/abs/9999.11111', 'https://arxiv.org/pdf/9999.22222v2');
-  assert.match(run('import', '--input', input).stderr, /conflicting arXiv/);
+  assert.match(run('import', '--input', input).stdout, /conflicting arXiv/);
   ris(doi, 'https://example.org/landing https://arxiv.org/abs/9999.22222');
-  assert.match(run('import', '--input', input).stderr, /invalid HTTP/);
+  assert.match(run('import', '--input', input).stdout, /invalid HTTP/);
   ris('', existing.source);
   writeFileSync(input, readFileSync(input, 'utf8').replace(existing.title, 'Another paper'));
-  assert.match(run('import', '--input', input).stderr, /different paper title/);
+  assert.match(run('import', '--input', input).stdout, /different paper title/);
   assert.deepEqual(readFileSync(join(dir, 'topic.json')), saved);
 });
 
