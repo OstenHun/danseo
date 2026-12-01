@@ -93,10 +93,9 @@ function openView(data, initialHash, { script, elementIds, navigation, prefix, t
   }
   elements.get('candidate').textContent = JSON.stringify(data);
   elements.get('skip').href = '#' + title;
-  const presentation = readFileSync(
-    new URL('../assets/graph-presentation.js', import.meta.url),
-    'utf8',
-  );
+  const presentation =
+    venueRulesScript +
+    readFileSync(new URL('../assets/graph-presentation.js', import.meta.url), 'utf8');
   runInNewContext(languageScript(data.language) + presentation + readFileSync(script, 'utf8'), {
     document,
     location,
@@ -122,6 +121,11 @@ function openView(data, initialHash, { script, elementIds, navigation, prefix, t
     },
   };
 }
+
+const venueRulesScript = readFileSync(
+  new URL('../assets/venue-ranks.cjs', import.meta.url),
+  'utf8',
+);
 
 const elementIds = [
   'candidate',
@@ -150,8 +154,8 @@ const elementIds = [
   'zoom-in',
   'zoom-out',
 ];
-const fixture = (mode, version = 1) =>
-  JSON.parse(
+function fixture(mode, version = 1) {
+  const data = JSON.parse(
     readFileSync(
       new URL(
         '../assets/' + mode + (version === 2 ? '.v2' : '') + '.example.json',
@@ -160,6 +164,10 @@ const fixture = (mode, version = 1) =>
       'utf8',
     ),
   );
+  // Most view tests supply their own metadata or exercise old, unannotated maps.
+  for (const paper of data.papers) delete paper.venue_rank_lookup;
+  return data;
+}
 const openResearchPaper = (data, id) =>
   openView(data, '#paper=' + id, {
     script: new URL('../assets/research-view.js', import.meta.url),
@@ -173,7 +181,8 @@ const openPaper = (data, id) => openResearchPaper(data, id).elements.get('conten
 test('citation nodes grow on a bounded scale and keep a gap in the topic grid', () => {
   const window = {};
   runInNewContext(
-    readFileSync(new URL('../assets/graph-presentation.js', import.meta.url), 'utf8'),
+    venueRulesScript +
+      readFileSync(new URL('../assets/graph-presentation.js', import.meta.url), 'utf8'),
     { window },
   );
   const { card, nodeDimensions } = window.DanseoGraph;
@@ -593,6 +602,12 @@ test('project-application paper details use the same venue source checks as pape
   assert.doesNotMatch(openPaper(data, paper.id).textContent, /Top tier/);
   rankSource.url = 'https://portal.core.edu.au/conf-ranks/98/';
   assert.match(openPaper(data, paper.id).textContent, /Top tier/);
+  delete paper.venue_rank;
+  paper.venue_rank_lookup = {
+    checked: 'Published proceedings',
+    reason: 'The track is unspecified.',
+  };
+  assert.match(openPaper(data, paper.id).textContent, /The track is unspecified/);
 });
 
 test('paper details show distinct sourced publication and edition dates without a publication-like draft badge', () => {
@@ -1888,4 +1903,22 @@ test('new concept/background text cannot bypass source-bound record and pair cou
       ),
     /source must be linked/,
   );
+});
+
+test('an unresolved venue lookup shows the selected paper’s sources searched and specific reason', () => {
+  const data = fixture('paper-relations', 2);
+  const [paper, other] = data.papers;
+  paper.venue_rank_lookup = {
+    checked: 'Example proceedings archive',
+    reason: 'Only the workshop edition is listed.',
+  };
+  other.venue_rank_lookup = {
+    checked: 'Local cover page',
+    reason: 'Offline input does not identify a journal.',
+  };
+  validateCandidate(data);
+  const content = openResearchPaper(data, paper.id).elements.get('content').textContent;
+  assert.ok(content.includes(paper.venue_rank_lookup.checked));
+  assert.ok(content.includes(paper.venue_rank_lookup.reason));
+  assert.ok(!content.includes(other.venue_rank_lookup.reason));
 });

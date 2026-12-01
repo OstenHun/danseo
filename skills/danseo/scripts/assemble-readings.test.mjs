@@ -195,6 +195,10 @@ function addPriorPaper(f) {
     paper: {
       id: 'P.Prior',
       title: 'A synthetic single-pass baseline',
+      venue_rank_lookup: {
+        checked: nonPerformance('Synthetic baseline record'),
+        reason: nonPerformance('No published venue.'),
+      },
       edition: null,
       review_status: 'draft',
       short_title: nonPerformance('Single-pass baseline'),

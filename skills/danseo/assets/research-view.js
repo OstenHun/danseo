@@ -22,7 +22,7 @@
   }
   const venueRanks = linkedVenueRanks();
   const hasCitationCounts = data.papers.some((paper) => paper.citations);
-  const hasVenueMetadata = data.papers.some((paper) => paper.venue_rank);
+  const hasVenueMetadata = data.papers.some((paper) => paper.venue_rank || paper.venue_rank_lookup);
   const concepts = new Map((data.concepts ?? []).map((item) => [item.id, item]));
   const backgrounds = new Map((data.backgrounds ?? []).map((item) => [item.id, item]));
   // The backgrounds of each concept, in input order.
@@ -260,6 +260,12 @@
       evidence(metrics, [...new Set([ranking.venue_source_id, ranking.source_id])], {
         bibliographic: true,
       });
+    } else if (paper.venue_rank_lookup) {
+      metrics.append(
+        presentation.venueBadge(),
+        paragraph(t('Checked: {checked}', { checked: paper.venue_rank_lookup.checked })),
+        paragraph(paper.venue_rank_lookup.reason),
+      );
     } else if (!projectMode || paper.venue_rank) {
       if (additionalRanks.length) metrics.append(paragraph(t('Representative rank unverified')));
       else

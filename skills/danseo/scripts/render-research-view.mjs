@@ -153,8 +153,17 @@ function validateAdditionalVenueRanks(paper, sources) {
     seen.add(key);
   });
 }
+function validateRankLookup(paper) {
+  const at = `paper.${paper.id}.venue_rank_lookup`;
+  if (paper.venue_rank) fail(`${at}: choose a verified rank or an unresolved lookup`);
+  object(paper.venue_rank_lookup, ['checked', 'reason'], at);
+  text(paper.venue_rank_lookup.checked, `${at}.checked`);
+  text(paper.venue_rank_lookup.reason, `${at}.reason`);
+}
+
 // Optional paper fields, checked in the order they appear here.
 function validatePaperDetails(paper, sources) {
+  if (Object.hasOwn(paper, 'venue_rank_lookup')) validateRankLookup(paper);
   if (Object.hasOwn(paper, 'publication')) validatePublication(paper, sources);
   if (Object.hasOwn(paper, 'citations')) validateCitations(paper, sources);
   if (Object.hasOwn(paper, 'venue_rank'))
@@ -204,6 +213,7 @@ const optionalPaperFields = [
   'reading_reason',
   'venue_rank',
   'additional_venue_ranks',
+  'venue_rank_lookup',
 ];
 // Records the paper's claim IDs in claims before checking each claim.
 function validatePaper(paper, enhanced, sources, claims) {
@@ -578,6 +588,7 @@ function renderValidatedCandidate(candidate, complete = false, completionScope =
     ],
     [
       path.join(directory, '../assets/cytoscape.min.js'),
+      path.join(directory, '../assets/venue-ranks.cjs'),
       path.join(directory, '../assets/graph-presentation.js'),
       path.join(directory, '../assets/research-map.js'),
       path.join(directory, '../assets/research-view.js'),

@@ -4,6 +4,22 @@
     "id": "P.TwoPass",
     "title": "A synthetic two-pass retrieval method",
     "edition": "Synthetic revision 2",
+    "venue_rank_lookup": {
+      "checked": {
+        "text": "Supplied synthetic record",
+        "performance": {
+          "kind": "non-performance",
+          "reason": "Bibliographic lookup only."
+        }
+      },
+      "reason": {
+        "text": "This fixture has no publication venue.",
+        "performance": {
+          "kind": "non-performance",
+          "reason": "Bibliographic lookup only."
+        }
+      }
+    },
     "review_status": "draft",
     "short_title": {
       "text": "Two-pass retrieval",

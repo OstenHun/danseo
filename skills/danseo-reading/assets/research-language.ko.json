@@ -245,6 +245,7 @@
   "Citation count unavailable": "인용수 미확인",
   "Open metadata source ↗": "서지 정보 출처 열기 ↗",
   "Node size = citation count · capped; unavailable counts use the base size.": "노드 크기 = 인용수 · 상한 적용, 미확인은 기본 크기",
+  "Checked: {checked}": "확인한 자료: {checked}",
   "Rank unverified": "등급 미확인",
   "Why read this paper": "이 논문을 읽을 이유",
   "Other venue rankings": "추가 게재처 등급",

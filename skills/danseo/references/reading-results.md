@@ -2,6 +2,8 @@
 
 Summary: Record each paper's reading in one file and let the assembler build the candidate and evidence files. The evidence gate still decides whether the map can be saved.
 
+For each new paper, put either its sourced `venue_rank` or its unresolved `venue_rank_lookup` under `paper`. In the reading-result format wrap each lookup field (`checked` and `reason`) in `{text, performance}` just like `reading_reason`; the assembled candidate contains plain strings. Use these fields for bibliographic checks only. Follow [the per-paper lookup procedure](research-view.md#reading-reasons-and-venue-ranks).
+
 ## When to use it
 
 Use this path when the originals behind the displayed claims are saved in the output directory, as a PDF with page-aligned text or as the downloaded HTML. You write what you read and judged. The assembler hashes the files, works out where each sentence lands in the candidate, computes the table-comparison text and the overview, and writes `candidate.json` and `evidence.json`. Do not write a helper script for those steps.
@@ -67,7 +69,7 @@ One file for one paper. `version` is 1.
 
 | Field | Content |
 | --- | --- |
-| `paper` | `id`, `title`, `edition` (or null), `review_status`, displayed `short_title` and `notes`. Optional displayed `topic` and `reading_reason`. Optional `citations`, `venue_rank` and `additional_venue_ranks`, copied as in the [view contract](research-view.md#prepare-candidate-input). |
+| `paper` | `id`, `title`, `edition` (or null), `review_status`, displayed `short_title` and `notes`. Optional displayed `topic` and `reading_reason`. For a new map, include `venue_rank` or screened `venue_rank_lookup.checked` and `venue_rank_lookup.reason`. Optional `citations` and `additional_venue_ranks` follow the [view contract](research-view.md#prepare-candidate-input). |
 | `sources` | The candidate source fields `id`, `title`, `url`, `locator`, displayed `scope` and `verification`, plus `archive`. |
 | `sources[].archive` | `{"format": "pdf", "document_path", "text_path"}`, `{"format": "html", "document_path"}`, or null for a source that backs no quoted passage, such as a citation index entry. |
 | `publication` | `source_id`, `first_publication` and `edition`, each `{"date", "page", "quote"}`. Use `edition: null` when the selected edition's date is not established, and `publication: null` when no date was checked. |

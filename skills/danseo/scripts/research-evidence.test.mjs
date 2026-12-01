@@ -304,3 +304,83 @@ test('source quotes cannot truncate numeric tokens', (t) => {
     assert.throws(() => verifyEvidence(f.candidate, f.evidence, f.dir), /complete tokens/);
   }
 });
+
+test('new maps require a displayable grade or a specific unresolved lookup on every paper', (t) => {
+  const sample = fixture(t);
+  const paper = sample.candidate.papers.at(-1);
+  const args = [sample.input, '--evidence', sample.sidecar, '--out', sample.output];
+  delete paper.venue_rank_lookup;
+  const paperIndex = sample.candidate.papers.indexOf(paper);
+  sample.evidence.performance = sample.evidence.performance.filter(
+    (entry) => !entry.path.startsWith(`/papers/${paperIndex}/venue_rank_lookup/`),
+  );
+  sample.save();
+  assert.throws(
+    () => run(args),
+    (error) => error.message.includes(paper.id + ': supply'),
+  );
+  assert.equal(existsSync(sample.output), false);
+  assert.equal(run(['--legacy-input', ...args]).venue_lookup_policy, 'legacy-input');
+  paper.venue_rank_lookup = { checked: 'Official publication archive', reason: ' ' };
+  sample.save();
+  assert.throws(() => run(args), /reason: expected nonempty text/);
+  paper.venue_rank_lookup.reason = 'The proceedings do not identify a main track.';
+  const source = sample.candidate.sources[0];
+  paper.venue_rank = {
+    scheme: 'ICORE',
+    edition: '2026',
+    rank: 'A',
+    venue: 'Example',
+    top_tier: false,
+    source_id: source.id,
+    venue_source_id: source.id,
+  };
+  sample.save();
+  assert.throws(() => run(args), /choose a verified rank or an unresolved lookup/);
+  delete paper.venue_rank_lookup;
+  sample.save();
+  assert.throws(() => run(args), /supply a linked venue_rank/);
+});
+
+test('invalid known grades cannot be delivered as generic schemes or verified ranks', (t) => {
+  const sample = fixture(t);
+  const paper = sample.candidate.papers[0];
+  delete paper.venue_rank_lookup;
+  const venue = sample.candidate.sources[0];
+  const register = { ...venue, id: 'Register', url: 'https://example.org/register' };
+  sample.candidate.sources.push(register);
+  for (const [scheme, rank] of [
+    ['JCR ', 'Q5'],
+    [' ICORE', 'A*'],
+    ['Norwegian Register', 'Level 3'],
+  ]) {
+    paper.venue_rank = {
+      venue: 'Example',
+      scheme,
+      edition: '2026',
+      rank,
+      top_tier: false,
+      venue_source_id: venue.id,
+      source_id: register.id,
+    };
+    sample.save();
+    assert.throws(
+      () => run([sample.input, '--evidence', sample.sidecar, '--check']),
+      /supply a linked venue_rank/,
+    );
+  }
+});
+
+test('lookup explanations are screened for unsupported counts and performance claims', (t) => {
+  const sample = fixture(t);
+  const lookup = sample.candidate.papers[0].venue_rank_lookup;
+  lookup.reason = 'The listing contains 17 records.';
+  sample.save();
+  assert.throws(
+    () => run([sample.input, '--evidence', sample.sidecar, '--check']),
+    /needs source-bound evidence/,
+  );
+  lookup.reason = 'This model outperforms the baseline.';
+  sample.save();
+  assert.throws(() => run([sample.input, '--evidence', sample.sidecar, '--check']), /performance/);
+});

@@ -123,6 +123,7 @@ export default defineConfig([
       'skills/*/scripts/**/*.mjs',
       'skills/danseo-reading/assets/learning-view.js',
       'skills/danseo/assets/graph-presentation.js',
+      'skills/danseo/assets/venue-ranks.cjs',
       'skills/danseo/assets/research-map.js',
       'skills/danseo/assets/research-view.js',
       'src/cli.ts',

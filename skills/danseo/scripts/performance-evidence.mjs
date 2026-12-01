@@ -105,6 +105,8 @@ function addClaimFields(add, claim, base) {
 
 function addPaperFields(add, paper, base) {
   const paperSourceIds = paper.claims.flatMap((claim) => claim.evidence);
+  for (const [field, value] of Object.entries(paper.venue_rank_lookup ?? {}))
+    add(`${base}/venue_rank_lookup/${field}`, value, []);
   if (paper.short_title) add(`${base}/short_title`, paper.short_title, paperSourceIds);
   if (paper.topic) add(`${base}/topic`, paper.topic, paperSourceIds);
   if (paper.reading_reason) add(`${base}/reading_reason`, paper.reading_reason, paperSourceIds);
