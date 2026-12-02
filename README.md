@@ -138,6 +138,26 @@ If the agent can't access online sources, give it absolute paths to two or more 
 
 If Danseo doesn't appear, restart your agent and check that the installed folder contains `SKILL.md`, `scripts/`, `references/`, and `assets/`. You can also give the agent the absolute path to the installed `SKILL.md` and ask it to use that skill.
 
+On Windows, you can run this check in any PowerShell window. Replace the path with the one the installer printed after `Installed Danseo at`, and keep the single quotes so paths with spaces work. The commands only read the folder.
+
+```powershell
+$danseoSkill = 'C:\Users\you\.claude\skills\danseo'
+if (-not (Test-Path -LiteralPath $danseoSkill -PathType Container)) {
+    Write-Output "MISSING  folder $danseoSkill"
+} else {
+    $danseoRequired = [ordered]@{ 'SKILL.md' = 'Leaf'; 'scripts' = 'Container'; 'references' = 'Container'; 'assets' = 'Container' }
+    foreach ($name in $danseoRequired.Keys) {
+        if (Test-Path -LiteralPath (Join-Path $danseoSkill $name) -PathType $danseoRequired[$name]) {
+            Write-Output "OK       $name"
+        } else {
+            Write-Output "MISSING  $name"
+        }
+    }
+}
+```
+
+Each line shows `OK` or `MISSING` for one required item. `MISSING  folder` means the path itself is wrong, so check it against the installer output. If an item is missing, move the installed copy to a backup location outside the agent's skill folders and run the copy instructions again.
+
 To start with a concept, try “Use Danseo to explore attention.” Danseo selects representative papers and builds the first map with key concepts, primary background readings, and checked paper relations. See [research orientation](skills/danseo/references/paper-orientation.md) and the [Danseo skill guide](skills/danseo/README.md).
 
 <a id="빠른-시작"></a>

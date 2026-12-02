@@ -127,6 +127,26 @@ node --test "<설치 경로>/scripts/research-evidence.test.mjs"
 
 Danseo가 보이지 않으면 에이전트를 다시 시작하고, 설치 폴더에 `SKILL.md`, `scripts/`, `references/`, `assets/`가 모두 있는지 확인하세요. 설치한 `SKILL.md`의 절대 경로를 알려 주고 그 스킬을 쓰라고 요청해도 됩니다.
 
+Windows에서는 아무 PowerShell 창에서나 아래 명령으로 확인할 수 있습니다. 경로는 설치할 때 `Danseo 설치 위치:` 뒤에 출력된 경로로 바꾸고, 경로에 공백이 있어도 되도록 작은따옴표는 그대로 두세요. 이 명령은 폴더를 읽기만 합니다.
+
+```powershell
+$danseoSkill = 'C:\Users\you\.claude\skills\danseo'
+if (-not (Test-Path -LiteralPath $danseoSkill -PathType Container)) {
+    Write-Output "MISSING  folder $danseoSkill"
+} else {
+    $danseoRequired = [ordered]@{ 'SKILL.md' = 'Leaf'; 'scripts' = 'Container'; 'references' = 'Container'; 'assets' = 'Container' }
+    foreach ($name in $danseoRequired.Keys) {
+        if (Test-Path -LiteralPath (Join-Path $danseoSkill $name) -PathType $danseoRequired[$name]) {
+            Write-Output "OK       $name"
+        } else {
+            Write-Output "MISSING  $name"
+        }
+    }
+}
+```
+
+필수 항목마다 `OK` 또는 `MISSING`이 한 줄씩 나옵니다. `MISSING  folder`가 나오면 경로 자체가 틀린 것이니 설치 때 출력된 경로와 비교하세요. 빠진 항목이 있으면 설치된 복사본을 에이전트의 스킬 폴더 밖 백업 위치로 옮긴 뒤 복사 명령을 다시 실행하세요.
+
 개념부터 살펴볼 때는 “Danseo로 어텐션을 알아보고 싶어”라고 요청해 보세요. Danseo가 대표 논문을 고르고, 핵심 개념과 배경 논문, 원문에서 확인한 논문 간 관계를 첫 지도에 함께 담습니다.
 
 이미 PDF를 모아 뒀다면 아래처럼 폴더를 알려 주세요. 예시 경로는 에이전트가 읽고 쓸 수 있는 실제 절대 경로로 바꾸면 됩니다.
