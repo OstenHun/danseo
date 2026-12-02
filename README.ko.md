@@ -21,9 +21,9 @@ Danseo는 AI 에이전트로 찾은 논문을 지도에 보여 줍니다. 논문
 
 ## 논문 지도 미리 보기
 
-![Transformer를 중심으로 앞선 연구와 후속 논문을 연결한 지도. 오른쪽에 날짜, 읽을 이유, 원문 위치가 보입니다.](assets/readme/paper-graph-preview.png)
+![Transformer 논문 지도. 왼쪽에는 인코더와 디코더 등 읽을 개념과 관련 논문이, 오른쪽에는 그림 1·2를 읽는 순서와 원문 위치가 보입니다.](assets/readme/paper-graph-preview.ko.png)
 
-*Attention Is All You Need*를 고르면 오른쪽에 읽을 이유와 원문에서 볼 곳이 나옵니다. 초록 실선은 원문에서 확인한 관계입니다. 점선은 AI가 제안했거나 원문 확인이 더 필요한 연결을 뜻합니다. [이미지 크게 보기](assets/readme/paper-graph-preview.png)
+*Attention Is All You Need*에서 ① ‘인코더와 디코더’를 따라가면 LSTM Seq2Seq처럼 함께 읽을 논문을 찾을 수 있습니다. 보라색 점선은 AI가 제안한 읽기 경로이고, 초록 실선은 원문에서 확인한 논문 사이의 관계입니다. [이미지 크게 보기](assets/readme/paper-graph-preview.ko.png)
 
 - **논문을 지도에서 보고 싶다면** [스킬 설치](#skill-설치)부터 시작하세요.
 - **검색과 메모를 다음 채팅에서 이어가려면** [CLI 빠른 시작](#빠른-시작)으로 가세요.
