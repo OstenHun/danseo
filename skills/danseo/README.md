@@ -32,7 +32,7 @@ The bundled generators support paper relationships and project-application views
 
 The [research-view contract](references/research-view.md) describes input formats. Automated checks, source-meaning review, actual rendered reading, and user understanding are separate evidence. The full CLI's read-only topic comparison app is a separate workflow; it is not a card editor or a separate learning-HTML skill.
 
-Select a paper node or its matching list entry to find **Read the paper** at the top of its details. **Open original source ↗** opens a registered URL in a new tab, with all recorded reading locations shown alongside it. Missing URLs are not inferred. See [source shortcuts and scope](references/research-view.md#open-the-original-from-a-paper-node). Regenerate existing HTML after updating the skill.
+Select a paper node or its matching list entry to find **Read the paper** at the top of its details. **Open original source ↗** opens a registered URL in a new tab, with the recorded reading locations shown alongside it. In a first map, each source lists its locations one per line under the link and folds any beyond the first two. Missing URLs are not inferred. See [source shortcuts and scope](references/research-view.md#open-the-original-from-a-paper-node). Regenerate existing HTML after updating the skill.
 
 When provided, the reading reason appears first in the paper detail. The map and list show one representative venue badge, and the detail lets readers expand additional grades and their sources. See [reading reasons and venue ranks](references/research-view.md#reading-reasons-and-venue-ranks).
 
