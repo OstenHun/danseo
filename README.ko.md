@@ -21,9 +21,9 @@ Danseo는 AI 에이전트로 찾은 논문을 지도에 보여 줍니다. 논문
 
 ## 논문 지도 미리 보기
 
-![Transformer를 중심으로 앞선 연구와 후속 논문을 연결한 지도. 오른쪽에 날짜, 읽을 이유, 원문 위치가 보입니다.](assets/readme/paper-graph-preview.png)
+![논문 9편으로 만든 Transformer 지도. 번호를 붙인 개념과 관련 논문이 보이고, 오른쪽에는 그림 1과 §3.2부터 읽으라는 안내가 있습니다.](assets/readme/paper-graph-preview.ko.png)
 
-*Attention Is All You Need*를 고르면 오른쪽에 읽을 이유와 원문에서 볼 곳이 나옵니다. 초록 실선은 원문에서 확인한 관계입니다. 점선은 AI가 제안했거나 원문 확인이 더 필요한 연결을 뜻합니다. [이미지 크게 보기](assets/readme/paper-graph-preview.png)
+[*Attention Is All You Need*](https://arxiv.org/abs/1706.03762)에서 시작해 보세요. 번호가 붙은 개념을 따라가면 인코더–디코더와 어텐션의 선행 연구가 나오고, 초록 실선을 따라가면 BERT 같은 후속 논문으로 이어집니다. 보라색 점선은 AI가 제안한 읽기 경로입니다. [이미지 크게 보기](assets/readme/paper-graph-preview.ko.png)
 
 - **논문을 지도에서 보고 싶다면** [스킬 설치](#skill-설치)부터 시작하세요.
 - **검색과 메모를 다음 채팅에서 이어가려면** [CLI 빠른 시작](#빠른-시작)으로 가세요.
