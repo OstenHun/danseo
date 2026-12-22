@@ -21,9 +21,9 @@ Danseo는 AI 에이전트로 찾은 논문을 지도에 보여 줍니다. 논문
 
 ## 논문 지도 미리 보기
 
-![Transformer를 중심으로 앞선 연구와 후속 논문을 연결한 지도. 오른쪽에 날짜, 읽을 이유, 원문 위치가 보입니다.](assets/readme/paper-graph-preview.png)
+![논문 9편으로 만든 Transformer 지도. 번호를 붙인 개념과 관련 논문이 보이고, 오른쪽에는 그림 1과 §3.2부터 읽으라는 안내가 있습니다.](assets/readme/paper-graph-preview.ko.png)
 
-*Attention Is All You Need*를 고르면 오른쪽에 읽을 이유와 원문에서 볼 곳이 나옵니다. 초록 실선은 원문에서 확인한 관계입니다. 점선은 AI가 제안했거나 원문 확인이 더 필요한 연결을 뜻합니다. [이미지 크게 보기](assets/readme/paper-graph-preview.png)
+[*Attention Is All You Need*](https://arxiv.org/abs/1706.03762)에서 시작해 보세요. 번호가 붙은 개념을 따라가면 인코더–디코더와 어텐션의 선행 연구가 나오고, 초록 실선을 따라가면 BERT 같은 후속 논문으로 이어집니다. 보라색 점선은 AI가 제안한 읽기 경로입니다. [이미지 크게 보기](assets/readme/paper-graph-preview.ko.png)
 
 - **논문을 지도에서 보고 싶다면** [스킬 설치](#skill-설치)부터 시작하세요.
 - **검색과 메모를 다음 채팅에서 이어가려면** [CLI 빠른 시작](#빠른-시작)으로 가세요.
@@ -126,6 +126,26 @@ node --test "<설치 경로>/scripts/research-evidence.test.mjs"
 에이전트가 Danseo를 고르지 않으면 Codex에서는 스킬 선택 메뉴를 쓰거나 메시지를 `$danseo`로 시작하세요. Claude Code와 Antigravity CLI에서는 메시지를 `/danseo`로 시작합니다.
 
 Danseo가 보이지 않으면 에이전트를 다시 시작하고, 설치 폴더에 `SKILL.md`, `scripts/`, `references/`, `assets/`가 모두 있는지 확인하세요. 설치한 `SKILL.md`의 절대 경로를 알려 주고 그 스킬을 쓰라고 요청해도 됩니다.
+
+Windows에서는 아무 PowerShell 창에서나 아래 명령으로 확인할 수 있습니다. 경로는 설치할 때 `Danseo 설치 위치:` 뒤에 출력된 경로로 바꾸고, 경로에 공백이 있어도 되도록 작은따옴표는 그대로 두세요. 이 명령은 폴더를 읽기만 합니다.
+
+```powershell
+$danseoSkill = 'C:\Users\you\.claude\skills\danseo'
+if (-not (Test-Path -LiteralPath $danseoSkill -PathType Container)) {
+    Write-Output "MISSING  folder $danseoSkill"
+} else {
+    $danseoRequired = [ordered]@{ 'SKILL.md' = 'Leaf'; 'scripts' = 'Container'; 'references' = 'Container'; 'assets' = 'Container' }
+    foreach ($name in $danseoRequired.Keys) {
+        if (Test-Path -LiteralPath (Join-Path $danseoSkill $name) -PathType $danseoRequired[$name]) {
+            Write-Output "OK       $name"
+        } else {
+            Write-Output "MISSING  $name"
+        }
+    }
+}
+```
+
+필수 항목마다 `OK` 또는 `MISSING`이 한 줄씩 나옵니다. `MISSING  folder`가 나오면 경로 자체가 틀린 것이니 설치 때 출력된 경로와 비교하세요. 빠진 항목이 있으면 설치된 복사본을 에이전트의 스킬 폴더 밖 백업 위치로 옮긴 뒤 복사 명령을 다시 실행하세요.
 
 개념부터 살펴볼 때는 “Danseo로 어텐션을 알아보고 싶어”라고 요청해 보세요. Danseo가 대표 논문을 고르고, 핵심 개념과 배경 논문, 원문에서 확인한 논문 간 관계를 첫 지도에 함께 담습니다.
 

@@ -11,9 +11,9 @@
 
 Danseo uses your AI agent to map how papers connect and where to read the evidence. The optional CLI saves and compares evidence across a research topic.
 
-![Nine-paper Transformer map with the focal paper's reading guidance, dates, and source locations](assets/readme/paper-graph-preview.png)
+![A nine-paper Transformer map with numbered concepts, related papers, and a reading guide pointing to Figure 1 and section 3.2](assets/readme/paper-graph-preview.png)
 
-This paper-relations example connects [*Attention Is All You Need*](https://arxiv.org/abs/1706.03762) to earlier work on sequence modeling and to later papers including BERT, T5, and Vision Transformer. Solid green lines show source-checked connections. Dashed lines show suggestions or connections that need a source check. [View the full-size screenshot](assets/readme/paper-graph-preview.png).
+Start with [*Attention Is All You Need*](https://arxiv.org/abs/1706.03762). Follow the numbered concepts to earlier work on encoder–decoders and attention, or follow the solid green lines to later papers such as BERT. Dashed purple lines mark reading paths suggested by the AI. [View the full-size screenshot](assets/readme/paper-graph-preview.png).
 
 - [Install the Danseo skill](#install-the-skill) to make a graph in Codex, Claude Code, or Antigravity CLI.
 - [Build the CLI](#quick-start) to save a research topic and compare papers across sessions.
@@ -137,6 +137,26 @@ When your agent verifies a venue and its rank, the graph shows a representative 
 If the agent can't access online sources, give it absolute paths to two or more local PDFs it can read. Ask for a graph using those files and have it report any connections it could not check. Review your agent's file permissions and provider settings before sharing private PDFs.
 
 If Danseo doesn't appear, restart your agent and check that the installed folder contains `SKILL.md`, `scripts/`, `references/`, and `assets/`. You can also give the agent the absolute path to the installed `SKILL.md` and ask it to use that skill.
+
+On Windows, you can run this check in any PowerShell window. Replace the path with the one the installer printed after `Installed Danseo at`, and keep the single quotes so paths with spaces work. The commands only read the folder.
+
+```powershell
+$danseoSkill = 'C:\Users\you\.claude\skills\danseo'
+if (-not (Test-Path -LiteralPath $danseoSkill -PathType Container)) {
+    Write-Output "MISSING  folder $danseoSkill"
+} else {
+    $danseoRequired = [ordered]@{ 'SKILL.md' = 'Leaf'; 'scripts' = 'Container'; 'references' = 'Container'; 'assets' = 'Container' }
+    foreach ($name in $danseoRequired.Keys) {
+        if (Test-Path -LiteralPath (Join-Path $danseoSkill $name) -PathType $danseoRequired[$name]) {
+            Write-Output "OK       $name"
+        } else {
+            Write-Output "MISSING  $name"
+        }
+    }
+}
+```
+
+Each line shows `OK` or `MISSING` for one required item. `MISSING  folder` means the path itself is wrong, so check it against the installer output. If an item is missing, move the installed copy to a backup location outside the agent's skill folders and run the copy instructions again.
 
 To start with a concept, try “Use Danseo to explore attention.” Danseo selects representative papers and builds the first map with key concepts, primary background readings, and checked paper relations. See [research orientation](skills/danseo/references/paper-orientation.md) and the [Danseo skill guide](skills/danseo/README.md).
 

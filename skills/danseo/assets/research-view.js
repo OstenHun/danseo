@@ -380,25 +380,56 @@
       return {
         source,
         location,
-        locators: [...locators].join(' / '),
+        locators: [...locators],
         name: source.title + ' · ' + location,
+        // A first-map row shows only two locations before its fold.
+        shownName: source.title + ' · ' + [...locators].slice(0, 2).join(' / '),
       };
     });
   }
   // How often each linked source name repeats; a repeated name also shows its address.
-  function countLinkNames(locations) {
+  function countLinkNames(locations, key) {
     const linkNameCounts = new Map();
-    for (const { source, name } of locations) {
-      if (source.url !== null) linkNameCounts.set(name, (linkNameCounts.get(name) ?? 0) + 1);
+    for (const location of locations) {
+      if (location.source.url === null) continue;
+      linkNameCounts.set(location[key], (linkNameCounts.get(location[key]) ?? 0) + 1);
     }
     return linkNameCounts;
   }
-  // First-map rows: where to read on the left, one short link on the right; the section title already says "read".
+  // A linked source shows its address when another one would look the same.
+  // First-map rows compare what is visible before the fold.
+  function addressRule(locations, relationEvidence, compact) {
+    if (!relationEvidence && !compact) return () => false;
+    const key = compact && !relationEvidence ? 'shownName' : 'name';
+    const counts = countLinkNames(locations, key);
+    return (location) => location.source.url !== null && counts.get(location[key]) > 1;
+  }
+  function moreLocationsLabel(count) {
+    return count === 1
+      ? t('1 more source location')
+      : t('{count} more source locations', { count });
+  }
+  // First-map rows: the source name and its link on top, then one reading location per line.
+  // A source cited many times shows two locations; the rest stay one click away.
   function compactSourceRow({ source, location, locators }, showAddress, paperTitle) {
     const row = node('div', 'source-row');
-    row.append(
-      node('p', '', source.title + ' · ' + locators + (showAddress ? ' · ' + source.url : '')),
-    );
+    const head = node('div', 'source-row-head');
+    head.append(node('p', '', source.title + (showAddress ? ' · ' + source.url : '')));
+    row.append(head);
+    const list = (items) => {
+      const ul = node('ul', 'source-locators');
+      for (const item of items) ul.append(node('li', '', item));
+      return ul;
+    };
+    row.append(list(locators.slice(0, 2)));
+    if (locators.length > 2) {
+      const more = node('details', 'source-more');
+      more.append(
+        node('summary', '', moreLocationsLabel(locators.length - 2)),
+        list(locators.slice(2)),
+      );
+      row.append(more);
+    }
     if (source.url !== null) {
       const link = asExternalLink(node('a', '', t('Open original source ↗')), source.url);
       const label = t('{paper} · {source} · open original source · new tab', {
@@ -409,7 +440,7 @@
         'aria-label',
         label + ' · ' + location + (showAddress ? ' · ' + source.url : ''),
       );
-      row.append(link);
+      head.append(link);
     }
     return row;
   }
@@ -441,13 +472,12 @@
     const locations = sourceLocations(groupedSources);
     // First maps show two locations up front; the rest stay one click away.
     let more = null;
-    const linkNameCounts = relationEvidence || compact ? countLinkNames(locations) : new Map();
+    const showsAddress = addressRule(locations, relationEvidence, compact);
     const reading = relationEvidence
       ? node('div', 'paper-source-links')
       : section(t('Read the paper'), 'paper-source-links');
     for (const [index, location] of locations.entries()) {
-      const { source, name } = location;
-      const showAddress = source.url !== null && linkNameCounts.get(name) > 1;
+      const showAddress = showsAddress(location);
       if (!compact || relationEvidence) {
         appendSourceEntry(reading, location, showAddress, paperTitle);
         continue;
@@ -455,9 +485,7 @@
       const row = compactSourceRow(location, showAddress, paperTitle);
       if (index >= 2 && !more) {
         more = node('details', 'source-more');
-        more.append(
-          node('summary', '', t('{count} more source locations', { count: locations.length - 2 })),
-        );
+        more.append(node('summary', '', moreLocationsLabel(locations.length - 2)));
         reading.append(more);
       }
       (more ?? reading).append(row);

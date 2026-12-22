@@ -1414,6 +1414,74 @@ test('first-map source rows visibly distinguish editions that share a locator', 
   }
 });
 
+test('a first-map source cited in many places lists two locations and folds the rest', () => {
+  const data = backgroundFixture(),
+    paper = data.papers[0],
+    source = data.sources[0];
+  const extra = ['§2', '§3.1 / Figure 1', 'p.12 · References [35]'].map((locator, index) => ({
+    ...source,
+    id: 'S.Same.' + index,
+    locator,
+  }));
+  data.sources.push(...extra);
+  paper.claims[0].evidence.push(...extra.map((item) => item.id));
+  validateCandidate(data);
+  const content = openBackground(data).elements.get('content');
+  const section = content.children.find((child) => child.className?.includes('paper-source-links'));
+  const rows = section.children.filter((child) => child.className === 'source-row');
+  assert.equal(rows.length, 1);
+  const [row] = rows;
+  const visible = row.children.find((child) => child.tagName === 'UL').children;
+  assert.deepEqual(
+    visible.map((item) => item.textContent),
+    [source.locator, '§2'],
+  );
+  const more = row.children.find((child) => child.tagName === 'DETAILS');
+  assert.ok(!more.open && !more.attributes.has('open'));
+  assert.equal(more.children[0].tagName, 'SUMMARY');
+  assert.equal(more.children[0].textContent, '2 more source locations');
+  assert.deepEqual(
+    more.children[1].children.map((item) => item.textContent),
+    ['§3.1 / Figure 1', 'p.12 · References [35]'],
+  );
+  const [link] = linksIn(row);
+  assert.equal(link.href, source.url);
+  for (const item of [source, ...extra]) {
+    assert.ok(link.attributes.get('aria-label').includes(item.locator));
+  }
+});
+
+test('first-map sources that differ only in folded locations show their addresses', () => {
+  const data = backgroundFixture(),
+    paper = data.papers[0],
+    source = data.sources[0];
+  const shared = (suffix, url, third) =>
+    ['§2', third].map((locator, index) => ({
+      ...source,
+      id: 'S.' + suffix + '.' + index,
+      url,
+      locator,
+    }));
+  const first = shared('A', source.url, '§4');
+  const second = [
+    { ...source, id: 'S.B.base', url: 'https://example.org/mirror' },
+    ...shared('B', 'https://example.org/mirror', '§5'),
+  ];
+  data.sources.push(...first, ...second);
+  paper.claims[0].evidence.push(...[...first, ...second].map((item) => item.id));
+  validateCandidate(data);
+  const content = openBackground(data).elements.get('content');
+  const section = content.children.find((child) => child.className?.includes('paper-source-links'));
+  const rows = section.children.filter((child) => child.className === 'source-row');
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    const [link] = linksIn(row);
+    assert.ok(row.children[0].textContent.includes(link.href));
+    const more = row.children.find((child) => child.tagName === 'DETAILS');
+    assert.equal(more.children[0].textContent, '1 more source location');
+  }
+});
+
 test('duplicate paper aliases stay distinct in the recipe and connection lists', () => {
   const data = backgroundFixture(),
     [first] = data.backgrounds,
