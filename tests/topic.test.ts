@@ -307,6 +307,16 @@ test('RIS conflicts cannot claim a second saved paper through a secondary URL', 
   assert.equal(result.searches[1]?.papers[0]?.number, 2);
 });
 
+test('RIS DOIs that resolve to the same source URL are reported as a conflict', (t) => {
+  const { input, ok } = topicFixture(t);
+  const ris = (doi: string) =>
+    ['TY  - JOUR', 'TI  - Paper', 'AU  - Author', 'PY  - 2025', 'DO  - ' + doi, 'ER  -'].join('\n');
+  writeFileSync(input, [ris('10.99999/./x'), ris('10.99999/x')].join('\n'));
+  const { accepted, skipped } = ok('import', '--input', input).importReport;
+  assert.deepEqual(accepted, [1]);
+  assert.deepEqual(skipped, [{ record: 2, reason: 'Conflicting DOI with record 1.' }]);
+});
+
 test('RIS numbers exclude export headers and exact identity uses the supplied URL set', (t) => {
   const { dir, input, ok, run } = topicFixture(t);
   const doi = '10.99999/fixture';

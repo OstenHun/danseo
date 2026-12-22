@@ -137,7 +137,8 @@ export function importBibliography(text: string, searches: { papers: Paper[] }[]
     const raw = bibliographicIdentity(paper);
     const input = { record, urls, doi: raw.doi, arxiv: raw.arxiv, title: raw.title };
     // Compare identifiers supplied in this file, before linking can inherit historical metadata.
-    const aliases = urls.map((url) => 'url:' + url);
+    // The source may be derived from a DOI, and different DOIs can normalize to one URL.
+    const aliases = [raw.source, ...urls].map((url) => 'url:' + url);
     if (raw.doi) aliases.push('doi:' + raw.doi);
     if (raw.arxiv) aliases.push('arxiv:' + raw.arxiv);
     try {
