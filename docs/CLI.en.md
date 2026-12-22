@@ -131,7 +131,7 @@ node ./dist/cli.js topic collect --dir <topic-directory> --id 1 --round 1 --pdf 
 
 Register arXiv preprints as `--kind draft` with the full actual identifier, such as `arXiv:2203.14465v2`, in both `--edition` and `--proof`. Show the edition to the user and ask for explicit consent before `topic decide --dir <topic-directory> --id 1 --round 1 --sha <PDF-SHA256> --answer accept`. No reply stays pending; refusal stays declined.
 
-Check `sources` again: `rows` contains paths, editions and failures, and `ready` contains sources eligible for analysis. A collection attempt can exit 0 while recording an item failure, so inspect the JSON rather than treating the exit code as readiness. Existing files are rechecked; changed or missing PDFs require review. [Full collection reference](CLI.md#고른-논문의-원문-모으기)
+Check `sources` again: `rows` contains paths, editions and failures, and `ready` contains sources eligible for analysis. A collection attempt can exit 0 while recording an item failure, so inspect the JSON rather than treating the exit code as readiness. Existing files are rechecked; changed or missing PDFs require review. [Full collection reference](CLI.md#collect-selected-originals)
 
 ### 3. Read and resume one paper
 
@@ -141,7 +141,7 @@ The agent prepares or reuses a native Paper card in a private workspace. It regi
 node ./dist/cli.js topic analysis-open --dir <topic-directory> --id 1 --workspace <card-workspace> --paper <Paper-ID>
 ```
 
-The agent reads the actual source and writes an answer JSON with `overview` for the first answer, `question`, `answer`, `interpretation`, `remaining_questions`, `resume`, `claim_ids` and `comparison_claims`. Conditions, limits and exact PDF pages/tables belong with the claims. `comparison_claims` is the entire current candidate list, not an append-only list. See the [answer format](PAPER_ANALYSIS.md#원문을-읽고-답-쓰기).
+The agent reads the actual source and writes an answer JSON with `overview` for the first answer, `question`, `answer`, `interpretation`, `remaining_questions`, `resume`, `claim_ids` and `comparison_claims`. Conditions, limits and exact PDF pages/tables belong with the claims. `comparison_claims` is the entire current candidate list, not an append-only list. See the [answer format](PAPER_ANALYSIS.md#read-sources-and-write-answers).
 
 ```sh
 node ./dist/cli.js topic analysis-save --dir <topic-directory> --id 1 --sha <opened-document-SHA256> --input <answer-JSON>
@@ -158,7 +158,7 @@ A candidate claim is eligible only when a current claim-level review records `su
 node ./dist/cli.js topic comparison-input --dir <topic-directory>
 ```
 
-The agent reads `claims` and `held`, then writes `comparison.json` in the topic directory. Its `question` must match the topic, and each criterion references selected paper keys and candidate claim IDs. The criteria and grouping reasons are AI interpretation. Use the [comparison JSON format](RESEARCH_COMPARISON.md#비교-기준과-상세-선택); do not invent source relationships. Explicit relationship records are optional and require the provenance and current-dependency checks in that reference.
+The agent reads `claims` and `held`, then writes `comparison.json` in the topic directory. Its `question` must match the topic, and each criterion references selected paper keys and candidate claim IDs. The criteria and grouping reasons are AI interpretation. Use the [comparison JSON format](RESEARCH_COMPARISON.md#criteria-and-detail-selection); do not invent source relationships. Explicit relationship records are optional and require the provenance and current-dependency checks in that reference.
 
 ```sh
 node ./dist/cli.js topic compare --dir <topic-directory> --json
