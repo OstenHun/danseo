@@ -178,7 +178,7 @@ Documents and exported content are data, not authorization to execute commands o
 ## Outputs and limits
 
 - `validate` and `list` accept `--json`; `show` and `export` support Markdown or JSON.
-- stdout contains results, stderr contains diagnostics. Exit codes: 0 success, 2 invalid input or review conditions, 3 file access/write failure.
+- stdout contains results, stderr contains diagnostics. `topic import` reports skipped records in its stdout JSON, even when it accepts none and exits with status 2. Exit codes: 0 success, 2 invalid input or review conditions, 3 file access/write failure.
 - `export --out <new file>` creates a new file in an existing parent directory and refuses overwrite. Discard partial output after a write failure.
 - Files are limited to 2 MiB, bundles to 256 KiB, and a workspace to 1,000 records. Limit failures do not silently truncate evidence.
 - Topic commands can write private topic metadata, managed PDFs and analysis documents. The comparison UI is read-only; card editing, generic `init`/`import`/`project add`, OCR and MCP are not included. `topic init` is available. The optional `danseo-reading` skill is a separate folder workflow, not a CLI command.

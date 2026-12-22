@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { Ajv } from 'ajv';
 import { DanseoError } from './index.js';
-import { bibliographicIdentity, parseRis } from './ris.js';
+import { bibliographicIdentity } from './ris.js';
+import { importBibliography } from './bibliography.js';
 import { exists, replaceTopicJson, workspaceLock, writableFile } from './storage.js';
 
 type Paper = {
@@ -386,106 +387,15 @@ function addSearch(topic: Topic, search: unknown, action: 'search' | 'import') {
   if (!isDeepStrictEqual(topic.searches.at(-1), search)) topic.searches.push(search);
 }
 
-type BibliographicIdentity = ReturnType<typeof bibliographicIdentity>;
-
-function sameWorkIdentifier(imported: BibliographicIdentity, known: BibliographicIdentity) {
-  return (
-    (imported.doi !== undefined && imported.doi === known.doi) ||
-    (imported.arxiv !== undefined && imported.arxiv === known.arxiv)
-  );
-}
-
-// Keep every matching key: an alias shared by two existing works must still be rejected.
-class BibliographyIndex {
-  private readonly keysByAlias = new Map<string, Set<string>>();
-  private readonly historyByKey = new Map<string, BibliographicIdentity[]>();
-
-  private aliases(identity: BibliographicIdentity) {
-    const aliases = ['source:' + identity.source];
-    if (identity.doi) aliases.push('doi:' + identity.doi);
-    if (identity.arxiv) aliases.push('arxiv:' + identity.arxiv);
-    return aliases;
-  }
-
-  add(identity: BibliographicIdentity) {
-    const history = this.historyByKey.get(identity.key);
-    if (history) history.push(identity);
-    else this.historyByKey.set(identity.key, [identity]);
-    for (const alias of this.aliases(identity)) {
-      const keys = this.keysByAlias.get(alias);
-      if (keys) keys.add(identity.key);
-      else this.keysByAlias.set(alias, new Set([identity.key]));
-    }
-  }
-
-  match(identity: BibliographicIdentity, record: number) {
-    const matches = new Set<string>();
-    if (this.historyByKey.has(identity.key)) matches.add(identity.key);
-    for (const alias of this.aliases(identity)) {
-      for (const key of this.keysByAlias.get(alias) ?? []) matches.add(key);
-    }
-    if (matches.size > 1) invalid(`RIS record ${record}: identifiers conflict across papers.`);
-    const key = matches.values().next().value ?? identity.key;
-    return { key, history: this.historyByKey.get(key) ?? [] };
-  }
-}
-
-function knownIdentifier(
-  identities: BibliographicIdentity[],
-  field: 'doi' | 'arxiv',
-  record: number,
-) {
-  const values = new Set(
-    identities.map((identity) => identity[field]).filter((value) => value !== undefined),
-  );
-  if (values.size > 1) invalid(`RIS record ${record}: identifiers conflict for the same paper.`);
-  return values.values().next().value;
-}
-
-function linkImportedPaper(paper: Paper, index: BibliographyIndex, record: number) {
-  const imported = bibliographicIdentity(paper);
-  const { key, history } = index.match(imported, record);
-  const sameSource = history.filter((known) => known.source === imported.source);
-  if (
-    sameSource.length &&
-    !sameSource.some((known) => known.title === imported.title) &&
-    !history.some((known) => sameWorkIdentifier(imported, known))
-  )
-    invalid(`RIS record ${record}: the source is already registered for a different paper title.`);
-  const identities = [imported, ...history];
-  const doi = knownIdentifier(identities, 'doi', record);
-  const arxiv = knownIdentifier(identities, 'arxiv', record);
-  paper.key = key;
-  if (doi && !paper.doi) paper.doi = doi;
-  if (arxiv && !paper.arxiv) paper.arxiv = arxiv;
-}
-
-async function importSearch(input: string, topic: Topic) {
-  const papers = parseRis(await readUtf8(input, 'RIS'));
-  const index = new BibliographyIndex();
-  for (const search of topic.searches) {
-    for (const paper of search.papers) index.add(bibliographicIdentity(paper));
-  }
-  const firstRecord = new Map<string, number>();
-  for (const [offset, paper] of papers.entries()) {
-    const record = offset + 1;
-    linkImportedPaper(paper, index, record);
-    const earlier = firstRecord.get(paper.key);
-    if (earlier !== undefined)
-      invalid(`RIS records ${earlier} and ${record} describe the same paper.`);
-    firstRecord.set(paper.key, record);
-    index.add(bibliographicIdentity(paper));
-  }
-  return { query: 'Imported RIS bibliography', papers };
-}
-
-async function readSearchInput(
-  action: 'search' | 'import',
-  input: string | undefined,
-  topic: Topic,
-) {
+async function saveBibliography(topic: Topic, root: string, path: string, input?: string) {
   if (!input) invalid(topicHelp);
-  return action === 'search' ? readJson(input) : importSearch(input, topic);
+  const { papers, report } = importBibliography(await readUtf8(input, 'RIS'), topic.searches);
+  const previousRounds = topic.searches.length;
+  if (papers.length) addSearch(topic, { query: 'Imported RIS bibliography', papers }, 'import');
+  const { result } = overview(topic);
+  if (topic.searches.length !== previousRounds) await replaceTopicJson(root, path, topic);
+  if (!papers.length) process.exitCode = 2;
+  console.log(JSON.stringify({ ...result, importReport: report }, null, 2));
 }
 
 // Help and argument checks run synchronously when called, before the first await.
@@ -511,8 +421,11 @@ async function runTopicAction(args: string[]) {
       await showTopic(root, current.result);
       return;
     }
-    if (action === 'search' || action === 'import')
-      addSearch(topic, await readSearchInput(action, values.input, topic), action);
+    if (action === 'import') return await saveBibliography(topic, root, path, values.input);
+    if (action === 'search') {
+      if (!values.input) invalid(topicHelp);
+      addSearch(topic, await readJson(values.input), action);
+    }
     if (action === 'select' || action === 'unselect') {
       updateSelection(topic, current.catalog, action, values);
     }
